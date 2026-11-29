@@ -39,7 +39,7 @@ class MainActivity: Activity() {
  }
  private fun button(text:String, action:()->Unit)=Button(this).apply{text;setText(text);setOnClickListener{action()}}
  private fun showHome(){
-  setup("🖼 Chan Gallery")
+  setup("ðŸ–¼ Chan Gallery")
   val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;padding(12)}
   boardInput=EditText(this).apply{setText(board);hint="Board (e.g. wg)";setTextColor(Color.WHITE)}
   row.addView(boardInput,LinearLayout.LayoutParams(0,-2,1f))
@@ -50,7 +50,7 @@ class MainActivity: Activity() {
  }
  private fun loadCatalog(){
   board=boardInput.text.toString().trim().trim('/').ifBlank{"wg"}
-  status.text="Loading /$board/ catalog…"
+  status.text="Loading /$board/ catalogâ€¦"
   executor.execute {try{
    val raw=get("$base/$board/catalog.json"); val arr=JSONArray(raw);val flat=JSONArray()
    for(i in 0 until arr.length()){val page=arr.getJSONObject(i);val th=page.optJSONArray("threads")?:continue;for(j in 0 until th.length())flat.put(th.getJSONObject(j))}
@@ -59,7 +59,7 @@ class MainActivity: Activity() {
  }
  private fun showThreads(){
   setup("/$board/ threads")
-  root.addView(button("← Boards"){showHome()})
+  root.addView(button("â† Boards"){showHome()})
   val filter=EditText(this).apply{hint="Filter thread titles / text";setTextColor(Color.WHITE)}
   root.addView(filter)
   val list=LinearLayout(this).apply{orientation=1}
@@ -68,39 +68,38 @@ class MainActivity: Activity() {
   fun fill(q:String=""){list.removeAllViews();for(i in 0 until catalog.length()){
    val t=catalog.getJSONObject(i);val sub=t.optString("sub");val com=Html.fromHtml(t.optString("com"),Html.FROM_HTML_MODE_LEGACY).toString()
    if(q.isNotEmpty()&&!sub.contains(q,true)&&!com.contains(q,true))continue
-   val b=TextView(this).apply{setTextColor(Color.WHITE);textSize=16f;setPadding(14,14,14,14);text="${sub.ifBlank{"(no subject)"}}\n${t.optInt("images")} images · ${t.optInt("replies")} replies\n${com.take(170)}";setBackgroundColor(Color.rgb(36,36,43));setOnClickListener{openThread(t.optInt("no"))}}
+   val b=TextView(this).apply{setTextColor(Color.WHITE);textSize=16f;setPadding(14,14,14,14);text="${sub.ifBlank{"(no subject)"}}\n${t.optInt("images")} images Â· ${t.optInt("replies")} replies\n${com.take(170)}";setBackgroundColor(Color.rgb(36,36,43));setOnClickListener{openThread(t.optInt("no"))}}
    list.addView(b);val div=View(this).apply{setBackgroundColor(Color.DKGRAY)};list.addView(div,LinearLayout.LayoutParams(-1,1))
   }}
   fill();filter.addTextChangedListener(object:android.text.TextWatcher{override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){};override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){fill(s.toString())};override fun afterTextChanged(s:android.text.Editable?) {}})
  }
  private fun openThread(no:Int){
-  threadNo=no;status.text="Loading thread…"
+  threadNo=no;status.text="Loading threadâ€¦"
   executor.execute{try{posts=JSONObject(get("$base/$board/thread/$no.json")).optJSONArray("posts")?:JSONArray();runOnUiThread{showPosts()}}catch(e:Exception){runOnUiThread{status.text="Thread load failed: ${e.message}"}}}
  }
  private fun showPosts(){
   setup("/$board/ #$threadNo")
-  root.addView(button("← Threads"){showThreads()})
+  root.addView(button("â† Threads"){showThreads()})
   root.addView(button("Download thread images as ZIP"){downloadZip()})
   val col=LinearLayout(this).apply{orientation=1};root.addView(col)
   status.text="${posts.length()} posts"
   for(i in 0 until posts.length()){
    val p=posts.getJSONObject(i);val text=Html.fromHtml(p.optString("com"),Html.FROM_HTML_MODE_LEGACY).toString()
-   val tv=TextView(this).apply{setTextColor(Color.WHITE);textSize=14f;setPadding(12,12,12,12);text="No.${p.optInt("no")} ${p.optString("name","Anonymous")}\n$text";setBackgroundColor(Color.rgb(35,35,42)}
+   val tv=TextView(this).apply{setTextColor(Color.WHITE);textSize=14f;setPadding(12,12,12,12);text="No.${p.optInt("no")} ${p.optString("name","Anonymous")}\n$text";setBackgroundColor(Color.rgb(35,35,42))}
    col.addView(tv)
    if(p.has("tim")&&p.has("ext")){
     val url="$imageBase/$board/${p.optLong("tim")}s.jpg"
-    val info=TextView(this).apply{setTextColor(Color.LTGRAY);setPadding(10,6,10,10);text="${p.optString("filename")}${p.optString("ext")} · Tap to open original";setOnClickListener{openOriginal(p)}}
+    val info=TextView(this).apply{setTextColor(Color.LTGRAY);setPadding(10,6,10,10);text="${p.optString("filename")}${p.optString("ext")} Â· Tap to open original";setOnClickListener{openOriginal(p)}}
     col.addView(info)
    }
   }
  }
  private fun openOriginal(p:JSONObject){val url="$imageBase/$board/${p.optLong("tim")}${p.optString("ext")}";val intent=android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(url));startActivity(intent)}
  private fun downloadZip(){
-  status.text="Downloading images…"
+  status.text="Downloading imagesâ€¦"
   executor.execute{try{
-   val dir=File(getExternalFilesDir(null),"albums");dir.mkdirs();val out=File(dir,"$board-$threadNo.zip")
+   val dir=File(getExternalFilesDir(null),"albums");dir.mkdirs();val out=File(dir,"$board-$threadNo.zip");var count=0
    ZipOutputStream(FileOutputStream(out)).use{zip->
-    var count=0
     for(i in 0 until posts.length()){
      val p=posts.getJSONObject(i);if(!p.has("tim")||!p.has("ext"))continue
      val url="$imageBase/$board/${p.optLong("tim")}${p.optString("ext")}"
